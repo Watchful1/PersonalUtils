@@ -1,0 +1,12 @@
+# Reddit accounts checked hourly for a shadowban or suspension.
+# One username per line, without "u/". Lines starting with # are ignored.
+RemindMeBot
+UpdateMeBot
+NFCAAOfficialRefBot
+OWMatchThreads
+Watchful1BotTest
+Watchful1Bot
+Watchful12
+RainbowPointsBot
+NCAABBallPoster
+CustomModBot

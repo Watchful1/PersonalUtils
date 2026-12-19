@@ -1,0 +1,44 @@
+# The bot, on the box that watchful-infra's shared services run on. It serves
+# nothing: it calls Reddit and Discord, and pushes its gauges to
+# VictoriaMetrics. watchful-infra creates the `metrics-write` network.
+#
+# SECRETS: the service gets only the variables named here, interpolated from
+# .env. `:?` makes Compose refuse to run when one is missing.
+name: personal-utils
+
+services:
+  bot:
+    build: .
+    image: personal-utils:latest
+    restart: unless-stopped
+    # Every line carries its compose project and service, which is how
+    # watchful-infra's log collector files it (into its `logs-box` store).
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+        labels: com.docker.compose.project,com.docker.compose.service
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    environment:
+      REDDIT_CLIENT_ID: ${REDDIT_CLIENT_ID:?set in .env}
+      REDDIT_CLIENT_SECRET: ${REDDIT_CLIENT_SECRET:?set in .env}
+      REDDIT_REFRESH_TOKEN: ${REDDIT_REFRESH_TOKEN:?set in .env}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?set in .env}
+      METRICS_PUSH_URL: http://infra-victoriametrics:8428/api/v1/import/prometheus
+    networks:
+      # The way out to Reddit and Discord.
+      - default
+      # Internal, shared with VictoriaMetrics: where the gauges are pushed.
+      - metrics-write
+
+networks:
+  metrics-write:
+    external: true
+    name: metrics-write

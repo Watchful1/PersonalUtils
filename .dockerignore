@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!personal_utils
+!accounts.txt
+**/__pycache__
