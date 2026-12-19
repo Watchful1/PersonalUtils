@@ -34,6 +34,10 @@ ban alert arriving twice.
   **Expect:** Claude reports the test result and the commit now on
   `master`. If it reports a problem, stop.
 
+  **Done 2026-12-18:** Greg approved the merge in chat. Claude merged and
+  pushed; the commit on `master` is the one in Claude's report. Start at
+  step 2.
+
 - [ ] **2. Clone the repo on the new server.**
   **Where:** Server.
   ```bash
@@ -75,11 +79,10 @@ ban alert arriving twice.
   nothing for about a minute while the image builds.
   **Where:** Server.
   ```bash
-  cd ~/PersonalUtils && make once > ~/personal-utils-once.txt 2>&1; grep -E ' is (ok|shadowbanned|suspended)$|failed|ALERT|^bot_(inbox_size|karma|reddit_scores)|[Ee]rror' ~/personal-utils-once.txt; echo "accounts checked: $(grep -cE ' is (ok|shadowbanned|suspended)$' ~/personal-utils-once.txt)"
+  cd ~/PersonalUtils && make once > ~/personal-utils-once.txt 2>&1; grep -E ' is (ok|shadowbanned|suspended)$|failed|ALERT|^bot_(karma|reddit_scores)|[Ee]rror' ~/personal-utils-once.txt; echo "accounts checked: $(grep -cE ' is (ok|shadowbanned|suspended)$' ~/personal-utils-once.txt)"
   ```
   **Expect:** ten lines like `… INFO u/RemindMeBot is ok`, then two
-  `bot_inbox_size` lines, two `bot_karma` lines, some `bot_reddit_scores`
-  lines, and last `accounts checked: 10`.
+  `bot_karma` lines, some `bot_reddit_scores` lines, and last `accounts checked: 10`.
   - A line with `received 401`: the credentials are wrong. Stop and tell
     Claude.
   - A line with `failed` and no `401`: Reddit refused one call. Run the
@@ -100,10 +103,9 @@ ban alert arriving twice.
   new bot's gauges from step 4, then the old bot's gauges now.
   **Where:** PC (a window on your PC, not the SSH session).
   ```powershell
-  "--- NEW"; ssh watchful1@15.204.112.194 "grep -E '^bot_(inbox_size|karma|reddit_scores)' ~/personal-utils-once.txt | sort"; "--- OLD"; ssh watchful1@51.81.210.79 "curl -s localhost:8004/metrics | grep -E '^bot_(inbox_size|karma|reddit_scores)' | sort | grep . || echo 'no answer from the old bot'"
+  "--- NEW"; ssh watchful1@15.204.112.194 "grep -E '^bot_(karma|reddit_scores)' ~/personal-utils-once.txt | sort"; "--- OLD"; ssh watchful1@51.81.210.79 "curl -s localhost:8004/metrics | grep -E '^bot_(karma|reddit_scores)' | sort | grep . || echo 'no answer from the old bot'"
   ```
   **Expect:** the two lists show the same lines.
-  - `bot_inbox_size`: each number within 5 of the other list's.
   - `bot_karma`: each number within 100 of the other list's.
   - `bot_reddit_scores`: the same ids in both lists. A score can differ by
     a few: the old bot shows an average of its last readings, and the new
@@ -122,8 +124,8 @@ ban alert arriving twice.
   **Expect:** first a table with one container, `personal-utils-bot-1`,
   whose STATUS starts with `Up`. After 90 seconds, the log: the line
   `Starting: 10 accounts to check`, ten `u/… is ok` lines, no line with
-  `failed`. Last, `series stored:` with a number of 14 or more (2 inbox, 2
-  karma, 10 accounts, and one for each tracked comment and post).
+  `failed`. Last, `series stored:` with a number of 12 or more (2 karma, 10
+  accounts, and one for each tracked comment and post).
   - `series stored: 0`, or a log line with `Metrics push failed`: wait a
     minute and run the command below. Still 0: do P1 and give Claude what
     P1 prints.
@@ -171,8 +173,8 @@ ban alert arriving twice.
   `personal-utils` branch of watchful-infra into `main`, pushes it, and
   removes that branch's worktree on your PC. The branch changes two
   paragraphs of `docs/DEPLOYMENT.md`, and a push to watchful-infra deploys
-  nothing. Claude asks one thing: whether you want a "Personal Utils"
-  dashboard in Grafana, and builds it if you say yes.
+  nothing. Last, Claude builds a "Personal Utils" dashboard in Grafana.
+  Claude asks for nothing.
   **Where:** Claude.
   ```text
   Ready: do step 9 of the PersonalUtils cutover runbook.
@@ -180,7 +182,7 @@ ban alert arriving twice.
   **Expect:** Claude reports:
   - the age of the newest `bot_karma` sample, under 3 minutes;
   - the commit now on watchful-infra's `main`;
-  - the dashboard's link, if you asked for it.
+  - the dashboard's link.
 
   If Claude reports an age over 3 minutes, the new bot has stopped storing
   metrics. Do P2 so that the old bot covers the ban check, then P1.
@@ -230,9 +232,9 @@ running until step 8.
 2. In `C:\Users\greg\Desktop\Projects\watchful-infra`: merge branch
    `personal-utils` into `main`, push, remove the worktree
    `.claude/worktrees/personal-utils`. Report the commit.
-3. Ask Greg whether he wants the dashboard. If yes, create "Personal Utils"
-   in Grafana through the MCP, matching the old one without its folder and
-   disk panels: Inbox (`bot_inbox_size`), Karma (`bot_karma`), Comment
+3. Create the dashboard "Personal Utils" in Grafana through the MCP (Greg
+   asked for it on 2026-12-18), matching the old one without its inbox,
+   folder and disk panels: Karma (`bot_karma`), Comment
    scores and Submission scores (`bot_reddit_scores` by `type`), their vote
    rates (`deriv(bot_reddit_scores{type="…"}[30m])`), and Banned accounts
    (`bot_account_banned`), every query with `job="personal-utils"`. Report

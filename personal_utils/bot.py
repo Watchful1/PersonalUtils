@@ -43,16 +43,6 @@ class Bot:
 		self.scores = ScoreTracker()
 		self.streak = FailureStreak()
 
-	def update_inbox(self, now: datetime) -> None:
-		counts = {"messages": 0, "comments": 0}
-		for item in self.reddit.inbox.unread(limit=None):
-			if item.fullname.startswith("t1_"):
-				counts["comments"] += 1
-			elif item.fullname.startswith("t4_"):
-				counts["messages"] += 1
-		for kind, count in counts.items():
-			self.metrics.inbox_size.labels(type=kind).set(count)
-
 	def update_scores(self, now: datetime) -> None:
 		me = self.reddit.user.me()
 		listings = {"comment": me.comments, "submission": me.submissions}
@@ -94,7 +84,7 @@ class Bot:
 		working, and returns the errors."""
 		now = now or datetime.now(timezone.utc)
 		errors = []
-		for step in (self.update_inbox, self.update_scores, self.update_karma, self.update_bans):
+		for step in (self.update_scores, self.update_karma, self.update_bans):
 			try:
 				step(now)
 			except Exception as error:

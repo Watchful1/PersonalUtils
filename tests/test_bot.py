@@ -45,9 +45,8 @@ def item(item_id, score, age_days):
 
 
 class FakeReddit:
-	def __init__(self, unread=(), comments=(), submissions=(), redditors=None, karma=(0, 0)):
+	def __init__(self, comments=(), submissions=(), redditors=None, karma=(0, 0)):
 		self._redditors = redditors or {}
-		self.inbox = SimpleNamespace(unread=lambda limit: [SimpleNamespace(fullname=f) for f in unread])
 		me = SimpleNamespace(
 			comments=FakeListing(list(comments)),
 			submissions=FakeListing(list(submissions)),
@@ -80,13 +79,6 @@ def test_check_status_lets_other_errors_through():
 	reddit = FakeReddit(redditors={"x": prawcore.exceptions.ServerError(SimpleNamespace(status_code=500))})
 	with pytest.raises(prawcore.exceptions.ServerError):
 		check_status(reddit, "x")
-
-
-def test_inbox_counts_comments_and_messages():
-	bot, _ = make_bot(FakeReddit(unread=["t1_a", "t1_b", "t4_c", "t3_other"]))
-	assert bot.run_once(NOW) == []
-	assert sample(bot, "bot_inbox_size", type="comments") == 2
-	assert sample(bot, "bot_inbox_size", type="messages") == 1
 
 
 def test_karma():
@@ -139,12 +131,11 @@ def test_reddit_error_on_one_account_is_not_a_ban_and_spares_the_rest():
 
 
 def test_one_failing_step_leaves_the_others_working():
-	reddit = FakeReddit(unread=["t1_a"], karma=(5, 6))
+	reddit = FakeReddit(karma=(5, 6))
 	reddit.user = SimpleNamespace(me=lambda use_cache=True: (_ for _ in ()).throw(not_found()))
 	bot, _ = make_bot(reddit, ["fine"])
 	errors = bot.run_once(NOW)
 	assert [e.split(":")[0] for e in errors] == ["update_scores", "update_karma"]
-	assert sample(bot, "bot_inbox_size", type="comments") == 1
 	assert sample(bot, "bot_account_banned", username="fine") == 0
 
 

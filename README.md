@@ -5,7 +5,6 @@ Watches Greg's Reddit accounts. Once a minute, as u/Watchful1, it:
 - checks the accounts in [accounts.txt](accounts.txt) for a shadowban or
   suspension (each account hourly) and tells Discord when one is banned,
   once a day while it stays banned, and when it comes back;
-- counts the unread inbox (`bot_inbox_size`, by `type`: messages, comments);
 - reads the karma totals (`bot_karma`, by `type`: comment, submission);
 - tracks the scores of comments from the last 2 days and posts from the last
   5 (`bot_reddit_scores`, by `id` and `type`), smoothed over recent readings
