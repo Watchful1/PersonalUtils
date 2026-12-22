@@ -58,14 +58,9 @@ ban alert arriving twice.
   ```powershell
   ssh watchful1@51.81.210.79 "sed -n '/^\[Watchful1\]/,/^\[/p' ~/.config/praw.ini | sed -n -e 's/^client_id *= */REDDIT_CLIENT_ID=/p' -e 's/^client_secret *= */REDDIT_CLIENT_SECRET=/p' -e 's/^refresh_token *= */REDDIT_REFRESH_TOKEN=/p' -e 's/^logging_webhook *= */DISCORD_WEBHOOK_URL=/p'" | ssh watchful1@15.204.112.194 "cd ~/PersonalUtils && umask 077 && tr -d '\r' > .env.new && cut -d= -f1 .env.new && { grep -c = .env.new | grep -qx 4 && mv .env.new .env && ls -l .env | cut -c1-10 || echo 'NOT INSTALLED: .env is unchanged'; }"
   ```
-  **Expect:** these five lines:
-  ```text
-  REDDIT_CLIENT_ID
-  REDDIT_CLIENT_SECRET
-  REDDIT_REFRESH_TOKEN
-  DISCORD_WEBHOOK_URL
-  -rw-------
-  ```
+  **Expect:** five lines of output: `REDDIT_CLIENT_ID`,
+  `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `DISCORD_WEBHOOK_URL`,
+  then `-rw-------`.
   - `NOT INSTALLED: .env is unchanged`: stop and tell Claude which names
     were printed. The command is safe to run again.
   - `No such file or directory`: step 2 did not finish. Run step 2 again,
