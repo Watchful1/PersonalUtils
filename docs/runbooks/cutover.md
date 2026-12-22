@@ -74,7 +74,7 @@ ban alert arriving twice.
   nothing for about a minute while the image builds.
   **Where:** Server.
   ```bash
-  cd ~/PersonalUtils && make once > ~/personal-utils-once.txt 2>&1; grep -E ' is (ok|shadowbanned|suspended)$|failed|ALERT|^bot_(karma|reddit_scores)|[Ee]rror' ~/personal-utils-once.txt; echo "accounts checked: $(grep -cE ' is (ok|shadowbanned|suspended)$' ~/personal-utils-once.txt)"
+  cd ~/PersonalUtils && make once > ~/personal-utils-once.txt 2>&1; grep -E ' is (ok|shadowbanned|suspended)$|failed|ALERT|^bot_(karma|reddit_scores)|[Ee]rror' ~/personal-utils-once.txt; n=$(grep -cE ' is (ok|shadowbanned|suspended)$' ~/personal-utils-once.txt); echo "accounts checked: $n"; [ "$n" -ge 10 ] || tail -30 ~/personal-utils-once.txt
   ```
   **Expect:** ten lines like `… INFO u/RemindMeBot is ok`, then two
   `bot_karma` lines, some `bot_reddit_scores` lines, and last `accounts checked: 10`.
@@ -88,11 +88,9 @@ ban alert arriving twice.
     really is banned. This is the bot working. Continue.
   - `required variable … is missing a value`: run step 3 again, then this
     step.
-  - `accounts checked:` under 10 with none of the above: the build failed.
-    Stop and give Claude the output of this:
-    ```bash
-    tail -30 ~/personal-utils-once.txt
-    ```
+  - `accounts checked:` under 10: the command then prints the last 30
+    lines of its output. With none of the above, the build failed. Stop and
+    give Claude those lines.
 
 - [ ] **5. Compare the new bot with the old bot.** The command prints the
   new bot's gauges from step 4, then the old bot's gauges now.
@@ -122,17 +120,13 @@ ban alert arriving twice.
   `failed`. Last, `series stored:` with a number of 12 or more (2 karma, 10
   accounts, and one for each tracked comment and post).
   - `series stored: 0`, or a log line with `Metrics push failed`: wait a
-    minute and run the command below. Still 0: do P1 and give Claude what
-    P1 prints.
-    ```bash
-    cd ~/PersonalUtils && make -s stored
-    ```
-  - A line with `failed`: wait two minutes and run the command below. If
-    its newest lines still say `failed`, do P1 and give Claude what P1
+    minute and run this step again. Still 0: do P1 and give Claude what P1
     prints.
-    ```bash
-    cd ~/PersonalUtils && docker compose logs --tail 30 bot
-    ```
+  - A line with `failed`: wait two minutes and run this step again. If the
+    newest log lines still say `failed`, do P1 and give Claude what P1
+    prints.
+
+  The command is safe to run again: it leaves a running bot running.
 
 - [ ] **7. Send a test alert to Discord.** The command sends one message
   through the running bot's webhook. Look for it in the Discord channel
@@ -205,11 +199,8 @@ running until step 8.
   ```
   **Expect:** a line with `.personal` and `(Detached)`, then `2`.
   - No `.personal` line, or `0` with `no answer from the old bot`: wait a
-    minute and run the command below. Not `2`: tell Claude, with the
+    minute and run this step again. Still not `2`: tell Claude, with the
     output.
-    ```powershell
-    ssh watchful1@51.81.210.79 "screen -ls; curl -s localhost:8004/metrics | grep -c '^bot_karma'"
-    ```
 
 ## Claude's side
 
